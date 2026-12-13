@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.leilani.bolsillo.feature.movements.domain.PaymentMethod
@@ -23,6 +24,14 @@ data class UserPrefs(
     val lastProfile: Profile = Profile.PERSONAL,
 )
 
+/** Respaldo manual en la nube (Worker de Cloudflare + D1). */
+data class BackupPrefs(
+    val url: String = "",
+    val key: String = "",
+    /** Milisegundos del último respaldo exitoso, o null si nunca. */
+    val lastBackupAt: Long? = null,
+)
+
 @Singleton
 class UserPreferences @Inject constructor(@ApplicationContext context: Context) {
 
@@ -36,6 +45,17 @@ class UserPreferences @Inject constructor(@ApplicationContext context: Context) 
         )
     }
 
+    val backup: Flow<BackupPrefs> = store.data.map { p ->
+        BackupPrefs(url = p[BACKUP_URL].orEmpty(), key = p[BACKUP_KEY].orEmpty(), lastBackupAt = p[LAST_BACKUP_AT])
+    }
+
+    suspend fun setBackupConfig(url: String, key: String) = store.edit {
+        it[BACKUP_URL] = url.trim()
+        it[BACKUP_KEY] = key.trim()
+    }
+
+    suspend fun setLastBackupAt(millis: Long) = store.edit { it[LAST_BACKUP_AT] = millis }
+
     suspend fun setProfileFilter(filter: ProfileFilter) = store.edit { it[PROFILE_FILTER] = filter.name }
 
     suspend fun rememberLastUsed(method: PaymentMethod, profile: Profile) = store.edit {
@@ -47,6 +67,9 @@ class UserPreferences @Inject constructor(@ApplicationContext context: Context) 
         val PROFILE_FILTER = stringPreferencesKey("profile_filter")
         val LAST_PAYMENT = stringPreferencesKey("last_payment_method")
         val LAST_PROFILE = stringPreferencesKey("last_profile")
+        val BACKUP_URL = stringPreferencesKey("backup_url")
+        val BACKUP_KEY = stringPreferencesKey("backup_key")
+        val LAST_BACKUP_AT = longPreferencesKey("last_backup_at")
     }
 }
 

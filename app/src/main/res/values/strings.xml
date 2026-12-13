@@ -92,6 +92,15 @@
     <string name="settings_title">Ajustes</string>
     <string name="settings_categories">Categorías</string>
     <string name="settings_categories_desc">Crea, edita y ordena tus categorías y subcategorías</string>
+    <string name="backup_title">Respaldo en la nube</string>
+    <string name="backup_desc">Sube una copia de tus categorías y movimientos a tu base de datos de Cloudflare. La app sigue funcionando sin internet.</string>
+    <string name="backup_url">Dirección del Worker</string>
+    <string name="backup_key">Clave</string>
+    <string name="backup_show_key">Mostrar u ocultar la clave</string>
+    <string name="backup_now">Respaldar ahora</string>
+    <string name="backup_running">Respaldando…</string>
+    <string name="backup_done">Listo: se respaldaron %1$d movimientos y %2$d categorías.</string>
+    <string name="backup_last">Último respaldo: %1$s</string>
     <string name="settings_version">Versión %1$s</string>
 
     <!-- Categorías -->

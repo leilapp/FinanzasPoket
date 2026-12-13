@@ -19,6 +19,10 @@ private const val DETAIL_SELECT = """
 @Dao
 interface MovementDao {
 
+    /** Todos los movimientos, para el respaldo en la nube. */
+    @Query("SELECT * FROM movements ORDER BY id")
+    suspend fun getAll(): List<MovementEntity>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(movement: MovementEntity): Long
 
