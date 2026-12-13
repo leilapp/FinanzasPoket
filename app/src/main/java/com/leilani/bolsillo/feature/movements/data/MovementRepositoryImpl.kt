@@ -21,6 +21,8 @@ class MovementRepositoryImpl @Inject constructor(
         dao.observeInRange(period.start.toEpochDay(), period.end.toEpochDay(), filter.profile)
             .map { rows -> rows.map { it.toDomain() } }
 
+    override fun observeNetAllTime(filter: ProfileFilter): Flow<Long> = dao.observeNetAllTime(filter.profile)
+
     override suspend fun get(id: Long): Movement? = dao.getById(id)?.toDomain()
 
     override suspend fun save(movement: Movement): Long {

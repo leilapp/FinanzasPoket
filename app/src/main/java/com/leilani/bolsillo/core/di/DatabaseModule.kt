@@ -37,6 +37,9 @@ object DatabaseModule {
     fun provideMovementDao(db: BolsilloDatabase) = db.movementDao()
 
     @Provides
+    fun provideLoanDao(db: BolsilloDatabase) = db.loanDao()
+
+    @Provides
     @Singleton
     fun provideClock(): AppClock = AppClock()
 }

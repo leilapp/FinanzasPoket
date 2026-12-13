@@ -48,7 +48,9 @@ data class EditorUiState(
     val original: Movement? = null,
 ) {
     val isEdit: Boolean get() = id != 0L
-    val canSave: Boolean get() = amount.cents > 0 && category != null
+    /** Los movimientos que genera Cuentas (intereses, pérdidas) solo se cambian desde Cuentas. */
+    val isAutomatic: Boolean get() = original != null && original.source != com.leilani.bolsillo.feature.movements.domain.MovementSource.MANUAL
+    val canSave: Boolean get() = amount.cents > 0 && category != null && !isAutomatic
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -148,7 +150,7 @@ class EditorViewModel @Inject constructor(
 
     fun delete() {
         val id = _state.value.id
-        if (id == 0L) return
+        if (id == 0L || _state.value.isAutomatic) return
         viewModelScope.launch {
             movements.delete(id)?.let(deletedBus::publish)
             _state.update { it.copy(finished = true) }

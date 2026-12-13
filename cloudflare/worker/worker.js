@@ -7,12 +7,22 @@
 // Rutas:
 //   GET  /         → prueba rápida, responde "Bolsillo listo" (no muestra datos)
 //   GET  /estado   → cuántos registros hay y el último respaldo (pide la clave)
-//   POST /respaldo → guarda categorías y movimientos (pide la clave)
+//   POST /respaldo → guarda categorías, préstamos, pagos y movimientos (pide la clave)
 
-const CATEGORY_COLS = ["id", "parent_id", "type", "name", "color", "icon", "sort_order", "system_key", "created_at"];
-const MOVEMENT_COLS = [
-  "id", "type", "amount_cents", "category_id", "payment_method", "profile", "date",
-  "minute_of_day", "note", "source", "source_ref_id", "created_at", "updated_at",
+// Tablas en el orden en que se insertan (padres antes que hijos).
+// softDelete: lo que ya no viene del teléfono se marca con deleted_at (nunca se elimina).
+const TABLES = [
+  { name: "categories", softDelete: false,
+    cols: ["id", "parent_id", "type", "name", "color", "icon", "sort_order", "system_key", "created_at"] },
+  { name: "loans", softDelete: true,
+    cols: ["id", "direction", "person_name", "phone", "principal_cents", "start_date", "monthly_rate", "frequency",
+      "installment_capital_cents", "first_due_date", "profile", "notes", "status", "closed_date", "created_at", "updated_at"] },
+  { name: "loan_payments", softDelete: true,
+    cols: ["id", "loan_id", "type", "date", "amount_cents", "interest_cents", "capital_cents", "balance_after_cents",
+      "interest_carry_after_cents", "installment_number", "payment_method", "note", "created_at"] },
+  { name: "movements", softDelete: true,
+    cols: ["id", "type", "amount_cents", "category_id", "payment_method", "profile", "date", "minute_of_day",
+      "note", "source", "source_ref_id", "created_at", "updated_at"] },
 ];
 const CHUNK = 50; // sentencias por lote
 
@@ -38,58 +48,57 @@ export default {
 
 async function backup(request, db) {
   const body = await request.json();
-  const categories = Array.isArray(body.categories) ? body.categories : [];
-  const movements = Array.isArray(body.movements) ? body.movements : [];
+  const input = body && typeof body.tables === "object" && body.tables ? body.tables : {};
   const stamp = Date.now();
+  const rowsOf = (name) => (Array.isArray(input[name]) ? input[name] : []);
 
-  // Las categorías principales van primero para respetar parent_id.
-  categories.sort((a, b) => (a.parent_id == null ? 0 : 1) - (b.parent_id == null ? 0 : 1) || a.id - b.id);
+  // Categorías principales primero para respetar parent_id.
+  rowsOf("categories").sort((a, b) => (a.parent_id == null ? 0 : 1) - (b.parent_id == null ? 0 : 1) || a.id - b.id);
 
-  const statements = [
-    ...categories.map((c) => upsert(db, "categories", CATEGORY_COLS, c, stamp, false)),
-    ...movements.map((m) => upsert(db, "movements", MOVEMENT_COLS, m, stamp, true)),
-  ];
+  const statements = [];
+  for (const t of TABLES) {
+    for (const row of rowsOf(t.name)) statements.push(upsert(db, t, row, stamp));
+  }
   for (let i = 0; i < statements.length; i += CHUNK) {
     await db.batch(statements.slice(i, i + CHUNK));
   }
 
-  // Lo que ya no viene del teléfono se marca como borrado (no se elimina).
-  const removed = await db
-    .prepare("UPDATE movements SET deleted_at = ?1 WHERE deleted_at IS NULL AND synced_at < ?1")
-    .bind(stamp)
-    .run();
+  const result = { ok: true, fecha: stamp, tablas: {}, marcados_borrados: {} };
+  for (const t of TABLES) {
+    result.tablas[t.name] = rowsOf(t.name).length;
+    if (!t.softDelete) continue;
+    const r = await db
+      .prepare(`UPDATE ${t.name} SET deleted_at = ?1 WHERE deleted_at IS NULL AND synced_at < ?1`)
+      .bind(stamp)
+      .run();
+    result.marcados_borrados[t.name] = r.meta ? r.meta.changes : 0;
+  }
   await db
     .prepare("INSERT INTO sync_log (device_name, categories_count, movements_count, created_at) VALUES (?1, ?2, ?3, ?4)")
-    .bind(String(body.device || "").slice(0, 100) || null, categories.length, movements.length, stamp)
+    .bind(String(body.device || "").slice(0, 100) || null, result.tablas.categories, result.tablas.movements, stamp)
     .run();
-
-  return {
-    ok: true,
-    categorias: categories.length,
-    movimientos: movements.length,
-    marcados_borrados: removed.meta ? removed.meta.changes : 0,
-    fecha: stamp,
-  };
+  return result;
 }
 
-function upsert(db, table, cols, row, stamp, withDeleted) {
+function upsert(db, { name: table, cols, softDelete }, row, stamp) {
   for (const c of cols) if (!(c in row)) throw new Error(`Falta el campo ${c} en ${table}`);
   const all = [...cols, "synced_at"];
   const placeholders = all.map((_, i) => `?${i + 1}`).join(", ");
   const updates = [...cols.filter((c) => c !== "id"), "synced_at"].map((c) => `${c} = excluded.${c}`);
-  if (withDeleted) updates.push("deleted_at = NULL");
+  if (softDelete) updates.push("deleted_at = NULL");
   const sql = `INSERT INTO ${table} (${all.join(", ")}) VALUES (${placeholders}) ` +
     `ON CONFLICT(id) DO UPDATE SET ${updates.join(", ")}`;
   return db.prepare(sql).bind(...cols.map((c) => row[c] ?? null), stamp);
 }
 
 async function status(db) {
-  const [c, m, last] = await db.batch([
-    db.prepare("SELECT COUNT(*) AS n FROM categories"),
-    db.prepare("SELECT COUNT(*) AS n FROM movements WHERE deleted_at IS NULL"),
+  const res = await db.batch([
+    ...TABLES.map((t) => db.prepare(`SELECT COUNT(*) AS n FROM ${t.name}${t.softDelete ? " WHERE deleted_at IS NULL" : ""}`)),
     db.prepare("SELECT * FROM sync_log ORDER BY id DESC LIMIT 1"),
   ]);
-  return { ok: true, categorias: c.results[0].n, movimientos: m.results[0].n, ultimo_respaldo: last.results[0] || null };
+  const tablas = {};
+  TABLES.forEach((t, i) => (tablas[t.name] = res[i].results[0].n));
+  return { ok: true, tablas, ultimo_respaldo: res[TABLES.length].results[0] || null };
 }
 
 async function authorized(request, secret) {

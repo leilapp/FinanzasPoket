@@ -13,10 +13,6 @@ data class CategoryUsage(val categoryId: Long, val uses: Int)
 @Dao
 interface CategoryDao {
 
-    /** Todas las categorías, para el respaldo en la nube. */
-    @Query("SELECT * FROM categories ORDER BY id")
-    suspend fun getAll(): List<CategoryEntity>
-
     @Query("SELECT * FROM categories ORDER BY sort_order, id")
     fun observeAll(): Flow<List<CategoryEntity>>
 
@@ -25,6 +21,9 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun getById(id: Long): CategoryEntity?
+
+    @Query("SELECT * FROM categories WHERE system_key = :key")
+    suspend fun getBySystemKey(key: String): CategoryEntity?
 
     @Query("SELECT * FROM categories WHERE parent_id = :parentId ORDER BY sort_order, id")
     suspend fun getChildren(parentId: Long): List<CategoryEntity>

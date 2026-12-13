@@ -70,6 +70,7 @@ import com.leilani.bolsillo.core.designsystem.AmountStyle
 import com.leilani.bolsillo.core.designsystem.BolsilloTheme
 import com.leilani.bolsillo.core.time.DateTexts
 import com.leilani.bolsillo.core.ui.CategoryBadge
+import com.leilani.bolsillo.core.ui.Keypad
 import com.leilani.bolsillo.core.ui.label
 import com.leilani.bolsillo.core.ui.toLocalDate
 import com.leilani.bolsillo.core.ui.toUtcMillis
@@ -101,7 +102,7 @@ fun EditorScreen(onClose: () -> Unit, viewModel: EditorViewModel = hiltViewModel
                     IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, stringResource(R.string.back)) }
                 },
                 actions = {
-                    if (state.isEdit) {
+                    if (state.isEdit && !state.isAutomatic) {
                         IconButton(onClick = viewModel::delete) {
                             Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.editor_delete))
                         }
@@ -116,6 +117,14 @@ fun EditorScreen(onClose: () -> Unit, viewModel: EditorViewModel = hiltViewModel
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.isAutomatic) {
+                    Text(
+                        stringResource(R.string.editor_automatic),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BolsilloTheme.colors.info,
+                        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(BolsilloTheme.colors.infoSoft).padding(12.dp),
+                    )
+                }
                 TypeToggle(state.type, viewModel::setType)
                 Text(
                     text = state.amount.display,
@@ -173,6 +182,7 @@ fun EditorScreen(onClose: () -> Unit, viewModel: EditorViewModel = hiltViewModel
             ) {
                 Text(
                     when {
+                        state.isAutomatic -> stringResource(R.string.editor_automatic_short)
                         state.amount.cents <= 0 -> stringResource(R.string.editor_need_amount)
                         state.category == null -> stringResource(R.string.editor_need_category)
                         else -> stringResource(R.string.editor_save)
@@ -333,34 +343,3 @@ private fun CategoryTile(name: String, icon: String, color: Long, selected: Bool
     }
 }
 
-@Composable
-private fun Keypad(onKey: (Char) -> Unit, onBackspace: () -> Unit, modifier: Modifier = Modifier) {
-    val haptics = LocalHapticFeedback.current
-    val rows = listOf("123", "456", "789", ".0<")
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        rows.forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { key ->
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .clickable {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (key == '<') onBackspace() else onKey(key)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (key == '<') {
-                            Icon(Icons.AutoMirrored.Outlined.Backspace, stringResource(R.string.editor_backspace))
-                        } else {
-                            Text(key.toString(), style = MaterialTheme.typography.headlineSmall)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

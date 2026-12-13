@@ -18,7 +18,7 @@ import javax.inject.Inject
 sealed interface BackupStatus {
     data object Idle : BackupStatus
     data object Running : BackupStatus
-    data class Done(val categories: Int, val movements: Int) : BackupStatus
+    data class Done(val movements: Int, val loans: Int, val categories: Int) : BackupStatus
     data class Failed(val message: String) : BackupStatus
 }
 
@@ -41,7 +41,11 @@ class SettingsViewModel @Inject constructor(
             preferences.setBackupConfig(url, key)
             _status.value = try {
                 val result = cloudBackup.backupNow()
-                BackupStatus.Done(result.categories, result.movements)
+                BackupStatus.Done(
+                    movements = result.counts["movements"] ?: 0,
+                    loans = result.counts["loans"] ?: 0,
+                    categories = result.counts["categories"] ?: 0,
+                )
             } catch (e: BackupException) {
                 BackupStatus.Failed(e.message ?: "No se pudo respaldar.")
             } catch (e: Exception) {

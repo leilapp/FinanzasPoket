@@ -54,7 +54,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.leilani.bolsillo.R
 import com.leilani.bolsillo.core.designsystem.BolsilloTheme
+import com.leilani.bolsillo.feature.accounts.domain.LoanDirection
 import com.leilani.bolsillo.feature.accounts.ui.AccountsScreen
+import com.leilani.bolsillo.feature.accounts.ui.LoanDetailScreen
+import com.leilani.bolsillo.feature.accounts.ui.LoanDetailViewModel
+import com.leilani.bolsillo.feature.accounts.ui.LoanFormScreen
+import com.leilani.bolsillo.feature.accounts.ui.LoanFormViewModel
+import com.leilani.bolsillo.feature.accounts.ui.PaymentScreen
+import com.leilani.bolsillo.feature.accounts.ui.PaymentViewModel
 import com.leilani.bolsillo.feature.categories.ui.CategoriesScreen
 import com.leilani.bolsillo.feature.home.ui.HomeScreen
 import com.leilani.bolsillo.feature.movements.ui.editor.EditorScreen
@@ -70,6 +77,13 @@ object Routes {
     const val CATEGORIES = "categorias"
     const val EDITOR = "movimiento?${EditorViewModel.ARG_ID}={${EditorViewModel.ARG_ID}}"
     fun editor(id: Long = 0) = "movimiento?${EditorViewModel.ARG_ID}=$id"
+    const val LOAN = "cuenta/{${LoanDetailViewModel.ARG_ID}}"
+    fun loan(id: Long) = "cuenta/$id"
+    const val LOAN_FORM = "cuenta-form?${LoanFormViewModel.ARG_ID}={${LoanFormViewModel.ARG_ID}}&${LoanFormViewModel.ARG_DIRECTION}={${LoanFormViewModel.ARG_DIRECTION}}"
+    fun loanForm(id: Long = 0, direction: LoanDirection = LoanDirection.LENT) =
+        "cuenta-form?${LoanFormViewModel.ARG_ID}=$id&${LoanFormViewModel.ARG_DIRECTION}=${direction.name}"
+    const val PAYMENT = "pago/{${PaymentViewModel.ARG_ID}}"
+    fun payment(id: Long) = "pago/$id"
 }
 
 private enum class TopLevel(val route: String, @StringRes val label: Int, val icon: ImageVector) {
@@ -115,7 +129,30 @@ fun BolsilloNavHost(appViewModel: AppViewModel = hiltViewModel()) {
             composable(Routes.REPORTS) {
                 ReportsScreen(contentPadding = padding, onMovementClick = { navController.navigate(Routes.editor(it)) })
             }
-            composable(Routes.ACCOUNTS) { AccountsScreen(contentPadding = padding) }
+            composable(Routes.ACCOUNTS) {
+                AccountsScreen(
+                    contentPadding = padding,
+                    onOpenLoan = { navController.navigate(Routes.loan(it)) },
+                    onNewLoan = { navController.navigate(Routes.loanForm(direction = it)) },
+                )
+            }
+            composable(Routes.LOAN, arguments = listOf(navArgument(LoanDetailViewModel.ARG_ID) { type = NavType.LongType })) {
+                LoanDetailScreen(
+                    onBack = { navController.popBackStack() },
+                    onRegisterPayment = { navController.navigate(Routes.payment(it)) },
+                    onEdit = { navController.navigate(Routes.loanForm(id = it)) },
+                )
+            }
+            composable(
+                Routes.LOAN_FORM,
+                arguments = listOf(
+                    navArgument(LoanFormViewModel.ARG_ID) { type = NavType.LongType; defaultValue = 0L },
+                    navArgument(LoanFormViewModel.ARG_DIRECTION) { type = NavType.StringType; defaultValue = LoanDirection.LENT.name },
+                ),
+            ) { LoanFormScreen(onClose = { navController.popBackStack() }) }
+            composable(Routes.PAYMENT, arguments = listOf(navArgument(PaymentViewModel.ARG_ID) { type = NavType.LongType })) {
+                PaymentScreen(onClose = { navController.popBackStack() })
+            }
             composable(Routes.SETTINGS) {
                 SettingsScreen(contentPadding = padding, onOpenCategories = { navController.navigate(Routes.CATEGORIES) })
             }

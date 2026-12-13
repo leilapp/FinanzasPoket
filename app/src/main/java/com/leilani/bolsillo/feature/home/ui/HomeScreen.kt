@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -74,6 +75,7 @@ fun HomeScreen(
         item { ProfileSelector(state.profileFilter, viewModel::setProfileFilter) }
         item {
             BalanceCard(
+                available = state.availableCents,
                 balance = state.totals.balanceCents,
                 income = state.totals.incomeCents,
                 expense = state.totals.expenseCents,
@@ -110,6 +112,7 @@ private const val MAX_RECENT = 50
 
 @Composable
 private fun BalanceCard(
+    available: Long,
     balance: Long,
     income: Long,
     expense: Long,
@@ -120,6 +123,12 @@ private fun BalanceCard(
     BolsilloCard(color = colors.darkCard) {
         Text(stringResource(R.string.home_balance), style = MaterialTheme.typography.labelLarge, color = colors.onDarkCardSecondary)
         Text(Money.format(balance), style = AmountStyle, color = colors.onDarkCard)
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_available), style = MaterialTheme.typography.labelLarge, color = colors.onDarkCardSecondary)
+            Spacer(Modifier.width(8.dp))
+            Text(Money.format(available), style = MaterialTheme.typography.titleMedium, color = colors.onDarkCard)
+        }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TotalTile(stringResource(R.string.home_income), income, incomeChange, Color(0xFF6EDBB2), Modifier.weight(1f), higherIsGood = true)

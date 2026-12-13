@@ -7,6 +7,8 @@ import com.leilani.bolsillo.feature.movements.domain.MovementType
 /** Categorías iniciales. Se insertan una sola vez al crear la base de datos. */
 object CategorySeed {
 
+    const val WRITE_OFF_NAME = "Préstamo no recuperado"
+
     data class Sub(val name: String, val icon: String, val systemKey: String? = null)
     data class Main(val name: String, val color: Long, val icon: String, val subs: List<Sub>)
 
@@ -56,6 +58,7 @@ object CategorySeed {
         Main("Deudas e impuestos", 0xFF64748B, "account_balance", listOf(
             s("Comisiones bancarias", "account_balance"), s("Impuestos (ISR/IVA)", "receipt_long"), s("Intereses de tarjetas", "credit_card"),
             s("Intereses de préstamos", "handshake", SystemCategoryKeys.LOAN_INTEREST_EXPENSE),
+            s(WRITE_OFF_NAME, "handshake", SystemCategoryKeys.LOAN_WRITE_OFF),
         )),
         Main("Negocio", 0xFF0E7C5A, "storefront", listOf(
             s("Mercancía (ropa)", "checkroom"), s("Envíos", "local_shipping"), s("Empaques", "inventory"), s("Publicidad", "campaign"),

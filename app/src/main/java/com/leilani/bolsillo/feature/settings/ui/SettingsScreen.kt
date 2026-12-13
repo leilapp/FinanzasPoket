@@ -153,7 +153,7 @@ private fun BackupCard(viewModel: SettingsViewModel) {
             }
             when (val s = status) {
                 is BackupStatus.Done -> Text(
-                    stringResource(R.string.backup_done, s.movements, s.categories),
+                    stringResource(R.string.backup_done, s.movements, s.loans, s.categories),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

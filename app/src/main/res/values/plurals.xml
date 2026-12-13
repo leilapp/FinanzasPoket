@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="loan_tag_overdue">
+        <item quantity="one">Atrasado %1$d día</item>
+        <item quantity="many">Atrasado %1$d días</item>
+        <item quantity="other">Atrasado %1$d días</item>
+    </plurals>
+</resources>

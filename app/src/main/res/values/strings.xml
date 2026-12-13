@@ -31,6 +31,7 @@
 
     <!-- Inicio -->
     <string name="home_balance">Balance del periodo</string>
+    <string name="home_available">Dinero disponible</string>
     <string name="home_income">Ingresos</string>
     <string name="home_expense">Egresos</string>
     <string name="home_vs_previous">%1$s vs. anterior</string>
@@ -60,6 +61,8 @@
     <string name="editor_need_category">Elige una categoría</string>
     <string name="editor_backspace">Borrar dígito</string>
     <string name="editor_details">Más detalles</string>
+    <string name="editor_automatic">Este movimiento lo generó Cuentas (intereses o préstamo no recuperado). Para cambiarlo, edita el pago desde la cuenta.</string>
+    <string name="editor_automatic_short">Se edita desde Cuentas</string>
     <string name="movement_deleted">Movimiento borrado</string>
     <string name="undo">Deshacer</string>
     <string name="movement_saved">Movimiento guardado</string>
@@ -86,20 +89,107 @@
 
     <!-- Cuentas (Fase 2) -->
     <string name="accounts_title">Cuentas</string>
-    <string name="accounts_placeholder">Aquí vas a llevar lo que te deben y lo que debes. Llega en la Fase 2.</string>
+    <string name="accounts_tab_lent">Me deben</string>
+    <string name="accounts_tab_borrowed">Yo debo</string>
+    <string name="accounts_summary_lent">Te deben (capital)</string>
+    <string name="accounts_summary_borrowed">Debes (capital)</string>
+    <string name="accounts_recovered">Recuperado</string>
+    <string name="accounts_paid">Pagado</string>
+    <string name="accounts_interest_earned">Intereses ganados</string>
+    <string name="accounts_interest_paid">Intereses pagados</string>
+    <string name="accounts_empty_lent">Nadie te debe por ahora. Toca «Nueva cuenta» para registrar un préstamo.</string>
+    <string name="accounts_empty_borrowed">No debes nada por ahora.</string>
+    <string name="accounts_closed">Liquidadas y cerradas</string>
+    <string name="accounts_new">Nueva cuenta</string>
+
+    <string name="loan_tag_current">Al corriente</string>
+    <string name="loan_tag_single">Pago único</string>
+    <string name="loan_tag_paid">Liquidada</string>
+    <string name="loan_tag_written_off">No recuperada</string>
+    <string name="loan_of_original">de %1$s</string>
+    <string name="loan_last_payment">Último pago</string>
+    <string name="loan_next_payment">Próximo pago</string>
+    <string name="loan_no_payments">Sin pagos todavía</string>
+    <string name="loan_new">Nueva cuenta</string>
+    <string name="loan_edit">Editar cuenta</string>
+    <string name="loan_person">Nombre de la persona</string>
+    <string name="loan_phone">Teléfono (opcional, para WhatsApp)</string>
+    <string name="loan_amount">Monto prestado</string>
+    <string name="loan_date">Fecha del préstamo</string>
+    <string name="loan_rate">Tasa de interés mensual</string>
+    <string name="loan_frequency">Periodicidad de pago</string>
+    <string name="loan_installment">Capital por pago acordado (vacío = todo en un pago)</string>
+    <string name="loan_first_due">Primera fecha de pago</string>
+    <string name="loan_single_due">Fecha del pago único</string>
+    <string name="loan_notes">Notas</string>
+    <string name="loan_terms_locked">Ya tiene pagos: el monto, la tasa y las fechas ya no se pueden cambiar.</string>
+    <string name="loan_pending_capital">Capital pendiente</string>
+    <string name="loan_paid_pct">Pagado</string>
+    <string name="loan_lent_amount">Monto prestado</string>
+    <string name="loan_borrowed_amount">Monto que me prestaron</string>
+    <string name="loan_rate_short">Tasa</string>
+    <string name="loan_monthly_suffix">mensual</string>
+    <string name="loan_interest_collected">Intereses cobrados</string>
+    <string name="loan_interest_paid">Intereses pagados</string>
+    <string name="loan_breakdown">Capital %1$s + interés %2$s</string>
+    <string name="loan_balance_after">Saldo %1$s</string>
+    <string name="loan_register_payment">Registrar pago</string>
+    <string name="loan_remind">Recordarle</string>
+    <string name="loan_show_plan">Ver plan de pagos (%1$d)</string>
+    <string name="loan_hide_plan">Ocultar plan de pagos (%1$d)</string>
+    <string name="loan_history">Historial de pagos</string>
+    <string name="loan_write_off">Dar por perdido o perdonar</string>
+    <string name="loan_write_off_confirm">El saldo pendiente de %1$s se registrará como egreso en «Préstamo no recuperado» y la cuenta se cerrará.</string>
+    <string name="loan_delete_last_payment">Borrar último pago</string>
+    <string name="loan_delete_last_confirm">Se borrará el último pago y el interés que generó en tus ingresos o egresos.</string>
+    <string name="loan_delete">Eliminar cuenta</string>
+    <string name="loan_delete_confirm">Se eliminará la cuenta con todos sus pagos y los intereses que registró.</string>
+
+    <string name="freq_weekly">Semanal</string>
+    <string name="freq_biweekly">Quincenal</string>
+    <string name="freq_monthly">Mensual</string>
+    <string name="freq_single">Pago único</string>
+
+    <string name="pay_type_normal">Pago normal</string>
+    <string name="pay_type_capital">Abono a capital</string>
+    <string name="pay_type_capital_short">A capital</string>
+    <string name="pay_type_advance">Adelantar</string>
+    <string name="pay_type_write_off">No recuperado</string>
+    <string name="pay_agreed">Monto acordado %1$s</string>
+    <string name="pay_payoff">Liquidar todo %1$s</string>
+    <string name="pay_invalid">Ese monto o fecha no es válido: revisa que no pase de lo que se debe y que la fecha no sea antes del último pago.</string>
+    <string name="pay_interest_due">Interés generado a esa fecha</string>
+    <string name="pay_to_interest">Va a interés</string>
+    <string name="pay_to_capital">Va a capital</string>
+    <string name="pay_balance">Saldo</string>
+    <string name="pay_interest_left">Quedan %1$s de interés pendiente para el siguiente pago</string>
+    <string name="pay_capital">Capital</string>
+    <string name="pay_future_interest">Intereses por cobrar</string>
+    <string name="pay_interest_saved">Interés que se ahorra</string>
+    <string name="pay_new_plan">Nuevo plan de pagos</string>
+
+    <string name="whatsapp_greeting">¡Hola, %1$s!</string>
+    <string name="whatsapp_balance">Te comparto cómo va tu cuenta: tu saldo pendiente es de %1$s.</string>
+    <string name="whatsapp_next">Tu próximo pago es el %1$s por %2$s.</string>
+    <string name="whatsapp_thanks">¡Gracias!</string>
+
+    <string name="reminder_channel">Recordatorios de pagos</string>
+    <string name="reminder_title">Pago de mañana</string>
+    <string name="reminder_lent">Mañana %1$s te debe pagar %2$s.</string>
+    <string name="reminder_borrowed">Mañana te toca pagarle %2$s a %1$s.</string>
 
     <!-- Ajustes -->
     <string name="settings_title">Ajustes</string>
     <string name="settings_categories">Categorías</string>
     <string name="settings_categories_desc">Crea, edita y ordena tus categorías y subcategorías</string>
     <string name="backup_title">Respaldo en la nube</string>
-    <string name="backup_desc">Sube una copia de tus categorías y movimientos a tu base de datos de Cloudflare. La app sigue funcionando sin internet.</string>
+    <string name="backup_desc">Sube una copia de tus movimientos, préstamos y categorías a tu base de datos de Cloudflare. La app sigue funcionando sin internet.</string>
     <string name="backup_url">Dirección del Worker</string>
     <string name="backup_key">Clave</string>
     <string name="backup_show_key">Mostrar u ocultar la clave</string>
     <string name="backup_now">Respaldar ahora</string>
     <string name="backup_running">Respaldando…</string>
-    <string name="backup_done">Listo: se respaldaron %1$d movimientos y %2$d categorías.</string>
+    <string name="backup_done">Listo: se respaldaron %1$d movimientos, %2$d préstamos y %3$d categorías.</string>
     <string name="backup_last">Último respaldo: %1$s</string>
     <string name="settings_version">Versión %1$s</string>
 

@@ -6,6 +6,7 @@ import com.leilani.bolsillo.core.datastore.UserPreferences
 import com.leilani.bolsillo.core.time.AppClock
 import com.leilani.bolsillo.core.time.Period
 import com.leilani.bolsillo.core.time.PeriodType
+import com.leilani.bolsillo.feature.accounts.domain.LoanRepository
 import com.leilani.bolsillo.feature.movements.domain.MovementDetail
 import com.leilani.bolsillo.feature.movements.domain.MovementRepository
 import com.leilani.bolsillo.feature.movements.domain.ProfileFilter
@@ -36,6 +37,8 @@ data class HomeUiState(
     val incomeChange: BigDecimal? = null,
     val expenseChange: BigDecimal? = null,
     val movements: List<MovementDetail> = emptyList(),
+    /** Lo que realmente tengo: ingresos − egresos de siempre, menos lo prestado y más lo cobrado. */
+    val availableCents: Long = 0,
     val loading: Boolean = true,
 )
 
@@ -60,6 +63,7 @@ class PeriodState(clock: AppClock, initialType: PeriodType) {
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: MovementRepository,
+    private val loans: LoanRepository,
     private val prefs: UserPreferences,
     clock: AppClock,
 ) : ViewModel() {
@@ -74,7 +78,9 @@ class HomeViewModel @Inject constructor(
                 combine(
                     repository.observeInPeriod(period, f),
                     repository.observeInPeriod(period.previous(), f),
-                ) { current, previous ->
+                    repository.observeNetAllTime(f),
+                    loans.observeCashEffect(f),
+                ) { current, previous, net, loanCash ->
                     val totals = PeriodTotalsCalculator.totals(current.toLines(), period)
                     val prevTotals = PeriodTotalsCalculator.totals(previous.toLines(), period.previous())
                     HomeUiState(
@@ -85,6 +91,7 @@ class HomeViewModel @Inject constructor(
                         incomeChange = PeriodTotalsCalculator.changePercent(totals.incomeCents, prevTotals.incomeCents),
                         expenseChange = PeriodTotalsCalculator.changePercent(totals.expenseCents, prevTotals.expenseCents),
                         movements = current,
+                        availableCents = net + loanCash,
                         loading = false,
                     )
                 }

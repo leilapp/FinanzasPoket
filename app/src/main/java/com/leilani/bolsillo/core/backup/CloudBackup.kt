@@ -3,8 +3,7 @@ package com.leilani.bolsillo.core.backup
 import android.os.Build
 import com.leilani.bolsillo.core.datastore.UserPreferences
 import com.leilani.bolsillo.core.time.AppClock
-import com.leilani.bolsillo.feature.categories.data.CategoryDao
-import com.leilani.bolsillo.feature.movements.data.MovementDao
+import com.leilani.bolsillo.core.database.BolsilloDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -15,16 +14,16 @@ import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class BackupResult(val categories: Int, val movements: Int)
+/** Cuántas filas se subieron de cada tabla. */
+data class BackupResult(val counts: Map<String, Int>)
 
 /** Error con un mensaje listo para mostrar a la usuaria. */
 class BackupException(message: String) : Exception(message)
 
-/** Respaldo manual: sube TODAS las categorías y movimientos al Worker, que los guarda en D1. */
+/** Respaldo manual: sube TODAS las tablas de la app al Worker, que las guarda en D1. */
 @Singleton
 class CloudBackup @Inject constructor(
-    private val categoryDao: CategoryDao,
-    private val movementDao: MovementDao,
+    private val database: BolsilloDatabase,
     private val preferences: UserPreferences,
     private val clock: AppClock,
 ) {
@@ -34,9 +33,17 @@ class CloudBackup @Inject constructor(
         if (config.url.isBlank() || config.key.isBlank()) {
             throw BackupException("Escribe la dirección del Worker y la clave antes de respaldar.")
         }
-        val categories = categoryDao.getAll()
-        val movements = movementDao.getAll()
-        val body = BackupPayload.build(deviceName(), categories, movements)
+        // Una sola transacción de lectura para que las tablas sean consistentes entre sí.
+        val db = database.openHelper.readableDatabase
+        db.beginTransaction()
+        val payload = try {
+            BackupPayload.build(deviceName(), db)
+        } finally {
+            db.endTransaction()
+        }
+        val tables = payload.getJSONObject("tables")
+        val counts = BackupPayload.TABLES.associateWith { tables.getJSONArray(it).length() }
+        val body = payload.toString()
 
         val response = post(BackupPayload.endpoint(config.url, "respaldo"), config.key, body)
         val json = runCatching { JSONObject(response.body) }.getOrNull()
@@ -51,7 +58,7 @@ class CloudBackup @Inject constructor(
             )
         }
         preferences.setLastBackupAt(clock.millis())
-        BackupResult(categories.size, movements.size)
+        BackupResult(counts)
     }
 
     private class HttpResponse(val code: Int, val body: String)

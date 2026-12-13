@@ -26,9 +26,9 @@ class CategoryDaoTest : DatabaseTestBase() {
         assertEquals(4, income.count { it.parentId == null })
         assertEquals(17, income.count { it.parentId != null })
         assertEquals(8, expense.count { it.parentId == null })
-        assertEquals(37, expense.count { it.parentId != null })
+        assertEquals(38, expense.count { it.parentId != null })
         val system = all.filter { it.systemKey != null }.map { it.systemKey }.toSet()
-        assertEquals(setOf(SystemCategoryKeys.LOAN_INTEREST_INCOME, SystemCategoryKeys.LOAN_INTEREST_EXPENSE), system)
+        assertEquals(setOf(SystemCategoryKeys.LOAN_INTEREST_INCOME, SystemCategoryKeys.LOAN_INTEREST_EXPENSE, SystemCategoryKeys.LOAN_WRITE_OFF), system)
         // Las subcategorías heredan el color de la principal.
         assertTrue(all.filter { it.parentId != null }.all { it.color == null })
     }

@@ -26,4 +26,5 @@ data class CategoryGroup(
 object SystemCategoryKeys {
     const val LOAN_INTEREST_INCOME = "loan_interest_income"
     const val LOAN_INTEREST_EXPENSE = "loan_interest_expense"
+    const val LOAN_WRITE_OFF = "loan_write_off"
 }

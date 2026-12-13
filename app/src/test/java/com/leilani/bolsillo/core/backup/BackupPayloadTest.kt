@@ -1,57 +1,56 @@
 package com.leilani.bolsillo.core.backup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.leilani.bolsillo.feature.categories.data.CategoryEntity
-import com.leilani.bolsillo.feature.movements.data.MovementEntity
-import com.leilani.bolsillo.feature.movements.domain.MovementSource
-import com.leilani.bolsillo.feature.movements.domain.MovementType
-import com.leilani.bolsillo.feature.movements.domain.PaymentMethod
-import com.leilani.bolsillo.feature.movements.domain.Profile
-import org.json.JSONObject
+import com.leilani.bolsillo.core.database.DatabaseTestBase
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
-class BackupPayloadTest {
+class BackupPayloadTest : DatabaseTestBase() {
 
-    // Deben ser exactamente las columnas que espera el Worker (cloudflare/worker/worker.js).
-    private val categoryCols = setOf("id", "parent_id", "type", "name", "color", "icon", "sort_order", "system_key", "created_at")
-    private val movementCols = setOf(
-        "id", "type", "amount_cents", "category_id", "payment_method", "profile", "date",
-        "minute_of_day", "note", "source", "source_ref_id", "created_at", "updated_at",
-    )
+    /** Columnas que espera el Worker, leídas de cloudflare/worker/worker.js. */
+    private val workerTables: Map<String, Set<String>> by lazy {
+        val js = listOf(File("../cloudflare/worker/worker.js"), File("cloudflare/worker/worker.js"))
+            .first { it.exists() }.readText()
+        Regex("""name: "(\w+)", softDelete: \w+,\s*cols: \[([^\]]*)]""").findAll(js).associate { m ->
+            m.groupValues[1] to Regex("\"(\\w+)\"").findAll(m.groupValues[2]).map { it.groupValues[1] }.toSet()
+        }
+    }
 
     @Test
-    fun buildsJsonWithWorkerColumnsAndNulls() {
-        val categories = listOf(
-            CategoryEntity(1, null, MovementType.EXPENSE, "Alimentación", 0xFFF08A4B, "restaurant", 0, null, 10),
-            CategoryEntity(2, 1, MovementType.EXPENSE, "Café", null, "local_cafe", 0, "k", 10),
-        )
-        val movements = listOf(
-            MovementEntity(7, MovementType.EXPENSE, 12550, 2, PaymentMethod.CASH, Profile.PERSONAL, 20800, 610, null, MovementSource.MANUAL, null, 1, 2),
+    fun payloadHasEveryTableAndColumnTheWorkerNeeds() = runTest {
+        db.movementDao().insert(movement(subcategoryId("Gasolina"), 12550, LocalDate.of(2026, 12, 11)))
+        db.openHelper.writableDatabase.execSQL(
+            """INSERT INTO loans (direction, person_name, phone, principal_cents, start_date, monthly_rate, frequency,
+               installment_capital_cents, first_due_date, profile, notes, status, closed_date, created_at, updated_at)
+               VALUES ('LENT', 'Ana', NULL, 1000000, 20790, '5', 'MONTHLY', 100000, 20820, 'PERSONAL', NULL, 'ACTIVE', NULL, 1, 1)""",
         )
 
-        val json = JSONObject(BackupPayload.build("Pixel 9", categories, movements))
+        val json = BackupPayload.build("Pixel 9", db.openHelper.readableDatabase)
 
         assertEquals("Pixel 9", json.getString("device"))
-        val cats = json.getJSONArray("categories")
-        assertEquals(2, cats.length())
-        val parent = cats.getJSONObject(0)
-        assertEquals(categoryCols, parent.keys().asSequence().toSet())
-        assertTrue(parent.isNull("parent_id"))
-        assertEquals(0xFFF08A4B, parent.getLong("color"))
-        assertTrue(cats.getJSONObject(1).isNull("color"))
-        assertEquals(1L, cats.getJSONObject(1).getLong("parent_id"))
-
-        val m = json.getJSONArray("movements").getJSONObject(0)
-        assertEquals(movementCols, m.keys().asSequence().toSet())
+        val tables = json.getJSONObject("tables")
+        assertEquals(BackupPayload.TABLES, workerTables.keys.toList())
+        for ((table, cols) in workerTables) {
+            val rows = tables.getJSONArray(table)
+            if (rows.length() == 0) continue
+            val keys = rows.getJSONObject(0).keys().asSequence().toSet()
+            assertTrue("$table: faltan ${cols - keys}", keys.containsAll(cols))
+        }
+        assertTrue(tables.getJSONArray("categories").length() > 10)
+        val m = tables.getJSONArray("movements").getJSONObject(0)
         assertEquals(12550L, m.getLong("amount_cents"))
-        assertEquals("CASH", m.getString("payment_method"))
-        assertEquals("PERSONAL", m.getString("profile"))
+        assertEquals("MANUAL", m.getString("source"))
         assertTrue(m.isNull("note"))
-        assertTrue(m.isNull("source_ref_id"))
+        val loan = tables.getJSONArray("loans").getJSONObject(0)
+        assertEquals("5", loan.getString("monthly_rate"))
+        assertTrue(loan.isNull("phone"))
+        assertEquals(0, tables.getJSONArray("loan_payments").length())
     }
 
     @Test
