@@ -26,6 +26,7 @@ y la misma clave, y toca **Respaldar ahora**.
 En D1 → Console:
 ```sql
 SELECT * FROM movimientos_legibles ORDER BY fecha DESC;
+SELECT * FROM prestamos_legibles;
 SELECT * FROM sync_log ORDER BY id DESC;
 ```
 
